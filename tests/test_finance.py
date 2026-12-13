@@ -1,3 +1,4 @@
+import csv
 import io
 import json
 from decimal import Decimal
@@ -6,7 +7,7 @@ from pathlib import Path
 import pytest
 from reportlab.pdfgen.canvas import Canvas
 
-from kaufplan import costs, facts, scenario, schedule
+from kaufplan import costs, facts, purchase_csv, scenario, schedule
 
 CFG = json.loads((Path(__file__).parents[1] / "config/germany.json").read_text())
 
@@ -50,3 +51,19 @@ def test_local_pdf_facts_do_not_invent_missing_values():
         and result["Energy class"] == "A+"
     )
     assert result["Plot area m²"] is None and result["Year built"] is None
+
+
+def test_purchase_csv_records_rates_and_funding():
+    data = purchase_csv(350000, "Bremen", CFG, 1.5, 0.5, 0, 70000)
+    rows = {r["Component"]: r for r in csv.DictReader(io.StringIO(data))}
+    assert all(
+        r["Data reviewed"] == CFG["last_updated"] and r["Bundesland"] == "Bremen"
+        for r in rows.values()
+    )
+    assert rows["Total"]["EUR"] == "376250.00"
+    assert rows["Financing gap"]["EUR"] == "306250.00"
+    assert rows["Transfer tax estimate"]["EUR"] == "19250.00"
+    assert [
+        rows[key]["Rate percent"]
+        for key in ("Notary estimate", "Registry estimate", "Buyer broker fee")
+    ] == ["1.5", "0.5", "0"]

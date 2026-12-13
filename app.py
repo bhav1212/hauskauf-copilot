@@ -5,7 +5,7 @@ from pathlib import Path
 import streamlit as st
 from dotenv import load_dotenv
 
-from kaufplan import QUESTIONS, costs, facts, scenario, schedule
+from kaufplan import QUESTIONS, costs, facts, purchase_csv, scenario, schedule
 
 load_dotenv()
 cfg = json.loads(Path(os.getenv("KAUFPLAN_DATA", "config/germany.json")).read_text())
@@ -52,6 +52,12 @@ if "inputs" in st.session_state:
     st.subheader("Total acquisition cost")
     st.metric("Purchase plus closing costs", f"EUR {total:,.2f}")
     st.table([{"Component": k, "EUR": str(v)} for k, v in items.items()])
+    st.download_button(
+        "Download purchase breakdown (CSV)",
+        purchase_csv(price, state, cfg, *fees, equity),
+        "purchase-breakdown.csv",
+        mime="text/csv",
+    )
     st.write(
         f"Financing gap: EUR {loan:,.2f}. The following assumes fixed rates and full amortization throughout."
     )

@@ -1,3 +1,5 @@
+import csv
+import io
 import re
 from decimal import ROUND_FLOOR, ROUND_HALF_UP, Decimal
 
@@ -39,6 +41,25 @@ def costs(price, state, cfg, notary, registry, broker, equity):
     }
     total = sum(detail.values())
     return detail, total, max(Decimal(0), total - equity)
+
+
+def purchase_csv(price, state, cfg, notary, registry, broker, equity):
+    items, total, gap = costs(price, state, cfg, notary, registry, broker, equity)
+    rates = {
+        "Transfer tax estimate": cfg["transfer_tax_percent"][state],
+        "Notary estimate": notary,
+        "Registry estimate": registry,
+        "Buyer broker fee": broker,
+    }
+    stream = io.StringIO(newline="")
+    writer = csv.writer(stream)
+    writer.writerow(["Data reviewed", "Bundesland", "Component", "EUR", "Rate percent"])
+    items.update({"Total": total, "Equity": eur(equity), "Financing gap": gap})
+    for label, amount in items.items():
+        writer.writerow(
+            [cfg["last_updated"], state, label, f"{amount:.2f}", rates.get(label, "")]
+        )
+    return stream.getvalue()
 
 
 def annuity_factor(annual_percent, years):
