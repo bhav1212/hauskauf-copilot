@@ -24,7 +24,7 @@ cd hauskauf-copilot
 uv run --locked streamlit run app.py
 ```
 
-With [uv](https://docs.astral.sh/uv/) installed, open <http://127.0.0.1:8501>, click **Calculate purchase** and change the Bundesland or rate to compare. Try zero interest to see the straight-line repayment case.
+With [uv](https://docs.astral.sh/uv/) installed, open <http://127.0.0.1:8501>, click **Calculate purchase** and change the Bundesland or rate to compare. For a EUR 300,000 financing gap at zero interest, a 25-year repayment term gives a monthly payment of EUR 1,000. A 10-year fixed period leaves EUR 180,000 outstanding. The estimate uses unrounded payments and does not forecast refinancing rates.
 
 ## Configuration and assumptions
 

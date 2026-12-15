@@ -49,6 +49,22 @@ def annuity_factor(annual_percent, years):
     return d(n) if r == 0 else (1 - (1 + r) ** (-n)) / r
 
 
+def remaining_principal(loan, rate, years, fixed_years):
+    """Balance immediately after the last payment at the initial rate."""
+    principal = d(loan)
+    if principal < 0:
+        raise ValueError("Loan cannot be negative.")
+    full_factor = annuity_factor(rate, years)
+    if type(fixed_years) is not int or not 1 <= fixed_years <= years:
+        raise ValueError(
+            "Fixed period must be between one year and the repayment term."
+        )
+    if fixed_years == years:
+        return eur(0)
+    # Value the remaining payments at the original rate, rounding only the result.
+    return eur(principal * annuity_factor(rate, years - fixed_years) / full_factor)
+
+
 def scenario(loan, budget, rate, years):
     if min(d(loan), d(budget)) < 0:
         raise ValueError("Loan and budget cannot be negative.")
