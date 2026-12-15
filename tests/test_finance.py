@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 from reportlab.pdfgen.canvas import Canvas
 
-from kaufplan import costs, facts, scenario, schedule
+from kaufplan import costs, facts, remaining_principal, scenario, schedule
 
 CFG = json.loads((Path(__file__).parents[1] / "config/germany.json").read_text())
 
@@ -50,3 +50,22 @@ def test_local_pdf_facts_do_not_invent_missing_values():
         and result["Energy class"] == "A+"
     )
     assert result["Plot area m²"] is None and result["Year built"] is None
+
+
+def test_fixed_period_balance():
+    assert remaining_principal(300000, 0, 25, 10) == Decimal("180000.00")
+    assert remaining_principal(300000, 4, 25, 25) == 0
+    assert remaining_principal(0, 4, 25, 10) == 0
+    # Independently amortize a two-year loan one month at a time.
+    rate = Decimal("0.01")
+    balance = Decimal(12000)
+    payment = balance * rate / (1 - (1 + rate) ** -24)
+    for _ in range(12):
+        balance = balance * (1 + rate) - payment
+    assert remaining_principal(12000, 12, 2, 1) == balance.quantize(Decimal(".01"))
+
+
+@pytest.mark.parametrize("period", [0, 2.5, 26, True])
+def test_invalid_fixed_period(period):
+    with pytest.raises(ValueError):
+        remaining_principal(300000, 3, 25, period)

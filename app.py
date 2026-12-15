@@ -5,7 +5,7 @@ from pathlib import Path
 import streamlit as st
 from dotenv import load_dotenv
 
-from kaufplan import QUESTIONS, costs, facts, scenario, schedule
+from kaufplan import QUESTIONS, costs, facts, remaining_principal, scenario, schedule
 
 load_dotenv()
 cfg = json.loads(Path(os.getenv("KAUFPLAN_DATA", "config/germany.json")).read_text())
@@ -33,6 +33,7 @@ with st.form("scenario"):
     )
     rate = a.number_input("Nominal interest assumption (%)", 0.0, 28.0, 3.5)
     years = b.number_input("Full repayment term (years)", 1, 50, 25)
+    fixed_years = a.number_input("Initial fixed-rate period (years)", 1, 50, 10)
     with st.expander("Closing-cost assumptions"):
         fees = [
             st.number_input(
@@ -45,15 +46,29 @@ with st.form("scenario"):
             ]
         ]
     if st.form_submit_button("Calculate purchase", type="primary"):
-        st.session_state["inputs"] = (price, state, equity, budget, rate, years, fees)
+        if fixed_years > years:
+            st.error("The fixed-rate period cannot exceed the full repayment term.")
+            st.stop()
+        st.session_state["inputs"] = (
+            price,
+            state,
+            equity,
+            budget,
+            rate,
+            years,
+            fixed_years,
+            fees,
+        )
 if "inputs" in st.session_state:
-    price, state, equity, budget, rate, years, fees = st.session_state["inputs"]
+    price, state, equity, budget, rate, years, fixed_years, fees = st.session_state[
+        "inputs"
+    ]
     items, total, loan = costs(price, state, cfg, *fees, equity)
     st.subheader("Total acquisition cost")
     st.metric("Purchase plus closing costs", f"EUR {total:,.2f}")
     st.table([{"Component": k, "EUR": str(v)} for k, v in items.items()])
     st.write(
-        f"Financing gap: EUR {loan:,.2f}. The following assumes fixed rates and full amortization throughout."
+        f"Financing gap: EUR {loan:,.2f}. Payments use a {years}-year repayment term. The balance after {fixed_years} years is the principal left when the fixed rate ends. Later rates are not projected."
     )
     rows = []
     for r in [rate, rate + 1, rate + 2]:
@@ -62,6 +77,9 @@ if "inputs" in st.session_state:
             {
                 "Rate %": r,
                 "Monthly EUR": float(pay),
+                f"Balance after {fixed_years} years (EUR)": float(
+                    remaining_principal(loan, r, years, fixed_years)
+                ),
                 "Principal supported by budget (EUR)": float(cap),
             }
         )
